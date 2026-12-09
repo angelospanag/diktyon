@@ -50,3 +50,4 @@ Task runner is `mise` — see `mise.toml` for task definitions.
 - `api/.env` is gitignored. Never commit it or any file containing `COMPANIES_HOUSE_API_KEY`.
 - The Companies House public API is rate-limited to 600 req/5 min per key. The Go client enforces this with a token-bucket limiter — don't bypass it.
 - Node IDs are stable across sessions (`company:{number}`, `officer:{id}`, `psc:{sanitized_name}`). The frontend derives each Polaroid card's tilt from a hash of the node ID (`ui/lib/graph.ts`'s `tiltAngle`).
+- TypeScript is pinned to 6.x in `ui/`: `@hey-api/openapi-ts` needs the JS compiler API, which TypeScript 7 dropped, so `mise run generate` breaks on 7. hey-api also pins vulnerable `cross-spawn` and `js-yaml`; `overrides` in `ui/package.json` keep `bun audit` clean.

@@ -29,7 +29,7 @@ services:
       - backend
 
   redis:
-    image: redis:8.10.3-trixie
+    image: redis:8.12.2-trixie
     restart: unless-stopped
     volumes:
       - redis_data:/data
