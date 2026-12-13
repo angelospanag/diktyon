@@ -3,12 +3,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getCompanyGraph, getOfficerGraph } from "@/client/sdk.gen";
+import { getCompanyGraph, getOfficerGraph } from "@/client/api";
 import type {
   Node as GraphNode,
   Response as GraphResponse,
   SearchResult,
-} from "@/client/types.gen";
+} from "@/client/model";
 import { GraphCanvas, type GraphCanvasHandle } from "@/components/GraphCanvas";
 import { GraphLegend } from "@/components/GraphLegend";
 import { GraphRoster } from "@/components/GraphRoster";
@@ -49,12 +49,7 @@ export function Home({ rootCompany }: HomeProps) {
     isError,
   } = useQuery({
     queryKey: ["company-graph", country, rootCompany],
-    queryFn: () =>
-      getCompanyGraph({
-        path: { company_number: rootCompany ?? "" },
-        query: { country },
-        throwOnError: true,
-      }).then((r) => r.data),
+    queryFn: () => getCompanyGraph(rootCompany ?? "", { country }),
     enabled: !!rootCompany,
     staleTime: 5 * 60_000,
   });
@@ -82,21 +77,9 @@ export function Home({ rootCompany }: HomeProps) {
     try {
       let graph: GraphResponse | undefined;
       if (node.type === "company" && node.meta.company_number)
-        graph = (
-          await getCompanyGraph({
-            path: { company_number: node.meta.company_number },
-            query: { country },
-            throwOnError: true,
-          })
-        ).data;
+        graph = await getCompanyGraph(node.meta.company_number, { country });
       else if (node.type === "officer" && node.meta.officer_id)
-        graph = (
-          await getOfficerGraph({
-            path: { officer_id: node.meta.officer_id },
-            query: { country },
-            throwOnError: true,
-          })
-        ).data;
+        graph = await getOfficerGraph(node.meta.officer_id, { country });
       else return;
 
       canvasRef.current?.addGraph(graph);

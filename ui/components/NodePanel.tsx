@@ -1,6 +1,6 @@
 "use client";
 
-import type { Node as GraphNode } from "@/client/types.gen";
+import type { Node as GraphNode } from "@/client/model";
 import { Pushpin } from "@/components/Pushpin";
 import {
   chLink,

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Node as GraphNode, NodeMeta } from "@/client/types.gen";
+import type { Node as GraphNode, NodeMeta } from "@/client/model";
 
 // Tracks whether the viewport is at/under `breakpoint` (default: Tailwind's
 // `sm`). Starts `false` so server and first client render agree, then syncs

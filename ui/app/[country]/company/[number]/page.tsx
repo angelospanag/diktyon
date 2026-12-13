@@ -1,32 +1,24 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { createClient, createConfig } from "@/client/client";
-import { getCompanyGraph } from "@/client/sdk.gen";
+import { getCompanyGraph } from "@/client/api";
 import { Home } from "@/components/Home";
 
 const VALID_COUNTRIES = new Set(["uk"]);
 
 type Props = { params: Promise<{ country: string; number: string }> };
 
-function serverClient() {
-  return createClient(
-    createConfig({
-      baseUrl: process.env.API_URL ?? "http://localhost:8080",
-      next: { revalidate: 3600 },
-    }),
-  );
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { country, number } = await params;
   if (!VALID_COUNTRIES.has(country)) return {};
 
-  const { data } = await getCompanyGraph({
-    client: serverClient(),
-    path: { company_number: number },
-    query: { country },
-  });
+  // Server-side: lib/custom-fetch.ts calls API_URL directly. A failed lookup
+  // falls back to the bare company number rather than failing the page.
+  const data = await getCompanyGraph(
+    number,
+    { country },
+    { next: { revalidate: 3600 } },
+  ).catch(() => undefined);
 
   const companyNode = data?.nodes?.find((n) => n.type === "company");
   const name = companyNode?.label ?? number;

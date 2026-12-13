@@ -22,7 +22,7 @@ import type {
   Edge as GraphEdge,
   Node as GraphNode,
   Response as GraphResponse,
-} from "@/client/types.gen";
+} from "@/client/model";
 import { Pushpin } from "@/components/Pushpin";
 import {
   distressFlags,

@@ -2,8 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { searchCompanies } from "@/client/sdk.gen";
-import type { SearchResult } from "@/client/types.gen";
+import { searchCompanies } from "@/client/api";
+import type { SearchResult } from "@/client/model";
 
 interface Props {
   onSelect: (result: SearchResult) => void;
@@ -17,10 +17,7 @@ export function SearchBox({ onSelect }: Props) {
   const { data, isFetching } = useQuery({
     queryKey: ["search", input],
     queryFn: () =>
-      searchCompanies({
-        query: { q: input, country: "uk" },
-        throwOnError: true,
-      }).then((r) => r.data ?? []),
+      searchCompanies({ q: input, country: "uk" }).then((r) => r ?? []),
     enabled: input.trim().length >= 2,
     staleTime: 60_000,
   });

@@ -25,7 +25,7 @@ All company data is sourced from the [Companies House public API](https://develo
 - Depth-2 expansion — follow an officer to their other current companies
 - 24-hour response cache with Redis (in-memory fallback when Redis is unavailable)
 - Rate-limited Companies House client (token bucket, 600 req / 5 min)
-- OpenAPI spec auto-generated from Go handler types via [Huma](https://huma.rocks); TypeScript client generated from the spec via [hey-api](https://heyapi.dev)
+- OpenAPI spec auto-generated from Go handler types via [Huma](https://huma.rocks); TypeScript client generated from the spec via [Orval](https://orval.dev)
 - Experimental support for GEMI (Greece General Commercial Registry) — opt-in via `GEMI_API_KEY`
 
 ## Screenshots
@@ -46,7 +46,7 @@ All company data is sourced from the [Companies House public API](https://develo
 | Directory     | Purpose                               | Technologies                                                                                 |
 | ------------- | ------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `api/`        | Companies House proxy + graph builder | Go 1.27, Huma v2, chi, go-redis                                                              |
-| `ui/`         | Interactive corkboard graph           | Next.js 16, React 19, TypeScript 7, Tailwind CSS v4, d3-force v3, TanStack Query v5, hey-api |
+| `ui/`         | Interactive corkboard graph           | Next.js 16, React 19, TypeScript 7, Tailwind CSS v4, d3-force v3, TanStack Query v5, Orval |
 | `compose.yml` | Full-stack orchestration              | Podman Compose, Redis 8                                                                      |
 
 ## Getting Started

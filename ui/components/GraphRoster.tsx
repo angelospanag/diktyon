@@ -3,7 +3,7 @@
 import { Building2, ShieldAlert, User } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import type { Node as GraphNode } from "@/client/types.gen";
+import type { Node as GraphNode } from "@/client/model";
 import { isHistorical, useIsMobile } from "@/lib/graph";
 
 interface Props {
