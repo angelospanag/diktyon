@@ -6,16 +6,16 @@ Next.js 16 App Router SPA. Renders the corporate network graph as an interactive
 
 ## Stack
 
-| Concern | Library |
-|---|---|
-| Build | Next.js 16 (Turbopack) + TypeScript 7 |
-| UI framework | React 19 |
-| Styling | Tailwind CSS v4 |
-| Routing | App Router — `useSearchParams` + `useRouter` from `next/navigation` |
-| Data fetching | TanStack Query v5 |
-| Graph layout | `d3-force` v3 (synchronous, 300 ticks before render) |
-| API client | Orval (`fetch` client) — generated `client/` from `api/openapi.yaml`, requests go through `lib/custom-fetch.ts` |
-| Package manager | **bun** — do not use npm or yarn |
+| Concern         | Library                                                                                                         |
+| --------------- | --------------------------------------------------------------------------------------------------------------- |
+| Build           | Next.js 16 (Turbopack) + TypeScript 7                                                                           |
+| UI framework    | React 19                                                                                                        |
+| Styling         | Tailwind CSS v4                                                                                                 |
+| Routing         | App Router — `useSearchParams` + `useRouter` from `next/navigation`                                             |
+| Data fetching   | TanStack Query v5                                                                                               |
+| Graph layout    | `d3-force` v3 (synchronous, 300 ticks before render)                                                            |
+| API client      | Orval (`fetch` client) — generated `client/` from `api/openapi.yaml`, requests go through `lib/custom-fetch.ts` |
+| Package manager | **bun** — do not use npm or yarn                                                                                |
 
 ## Directory structure
 
@@ -50,15 +50,15 @@ ui/
 
 Defined in `app/globals.css` `:root`. Always use these — don't hardcode hex values.
 
-| Token | Value | Use |
-|---|---|---|
-| `--color-cork` | `#b8803a` | Cork board base |
-| `--color-manila` | `#faf6f0` | Card background / page tint |
-| `--color-navy` | `#1a1a2e` | Primary text |
-| `--color-string` | `#cc2200` | Red string edges, accents, CTA buttons |
-| `--color-border` | `#c9bfb2` | Subtle borders |
-| `--font-body` | Inter (via `--font-inter`) | Body text |
-| `--font-display` | JetBrains Mono (via `--font-jetbrains-mono`) | Logo, headings |
+| Token            | Value                                        | Use                                    |
+| ---------------- | -------------------------------------------- | -------------------------------------- |
+| `--color-cork`   | `#b8803a`                                    | Cork board base                        |
+| `--color-manila` | `#faf6f0`                                    | Card background / page tint            |
+| `--color-navy`   | `#1a1a2e`                                    | Primary text                           |
+| `--color-string` | `#cc2200`                                    | Red string edges, accents, CTA buttons |
+| `--color-border` | `#c9bfb2`                                    | Subtle borders                         |
+| `--font-body`    | Inter (via `--font-inter`)                   | Body text                              |
+| `--font-display` | JetBrains Mono (via `--font-jetbrains-mono`) | Logo, headings                         |
 
 The `.cork-board` utility class in `globals.css` applies the SVG fractal-noise + layered radial-gradient cork texture.
 
@@ -76,6 +76,7 @@ setHoveredNode(id: string | null)   // highlight a node from outside the canvas 
 **Layout**: `runLayout()` runs a d3-force simulation synchronously (300 ticks) before any render — no visible jitter. Company nodes repel at −1800 strength; officers/PSCs repel softly at −400. Links to company nodes use distance 160; officer↔officer links use 240.
 
 **Rendering**: Pure HTML + SVG — no canvas or WebGL.
+
 - `.cork-board` class provides the texture background.
 - A scene `div` at the container centre carries `transform: translate(pan) scale(zoom)` with `transformOrigin: 0 0`.
 - `PolaroidCard`: absolutely positioned at `(node.x, node.y)`, centred with `translate(-50%, -50%)`, tilted via `tiltAngle(node.id)` — a stable hash of the node ID. Includes an SVG pushpin and a `photo-develop` CSS animation on mount.
@@ -88,11 +89,11 @@ setHoveredNode(id: string | null)   // highlight a node from outside the canvas 
 
 `app/api/[...path]/route.ts` is a Route Handler that forwards all `/api/*` requests to the Go backend. It reads `API_URL` at request time, so the container image stays environment-agnostic.
 
-| Context | Setting |
-|---|---|
-| Dev | Default: proxies to `http://localhost:8080` |
+| Context        | Setting                                                      |
+| -------------- | ------------------------------------------------------------ |
+| Dev            | Default: proxies to `http://localhost:8080`                  |
 | Podman Compose | Set `API_URL=http://backend:8080` in the service environment |
-| Production | Set `API_URL=https://your-api-host` |
+| Production     | Set `API_URL=https://your-api-host`                          |
 
 `API_URL` is a server-side env var (no `NEXT_PUBLIC_` prefix). The browser always uses relative `/api/*` paths. Server code (the company page's `generateMetadata`) calls the generated client too: `lib/custom-fetch.ts` sends it straight to `API_URL`, and Next.js fetch options such as `{ next: { revalidate: 3600 } }` go in the last argument.
 
@@ -115,8 +116,8 @@ The container image (`Containerfile`) runs as non-root (uid 65532) on port 3000.
 mise run dev        # Next.js dev server
 mise run build      # production build (standalone output)
 mise run typecheck  # tsc --noEmit
-mise run lint       # Biome check
-mise run fmt        # Biome format --write
+mise run lint       # bun lint + bun fmt --check
+mise run fmt        # bun fmt
 mise run vuln       # bun audit
 mise run generate   # regenerate client/ from ../api/openapi.yaml
 ```

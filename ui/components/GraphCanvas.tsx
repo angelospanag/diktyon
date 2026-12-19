@@ -150,8 +150,6 @@ function PolaroidCard({
   const flags = distressFlags(gn);
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: draggable graph node
-    // biome-ignore lint/a11y/useKeyWithClickEvents: drag interaction, not a simple click target
     <div
       onPointerDown={(e) => {
         if (e.pointerType === "mouse" && e.button !== 0) return;

@@ -33,7 +33,7 @@ For local development, run each service separately — see their CLAUDE.md files
 
 Seven jobs on push/PR to `main`:
 - **lint** — golangci-lint on the Go code
-- **lint-frontend** — Biome check on the TypeScript code
+- **lint-frontend** — `bun lint` and `bun fmt --check` on the TypeScript code
 - **vuln** — `govulncheck ./...` on the Go dependencies
 - **vuln-frontend** — `bun audit` on the Bun dependencies
 - **test** — `go test ./...` with a live Redis service container

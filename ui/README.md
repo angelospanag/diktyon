@@ -86,8 +86,8 @@ UI: **http://localhost:3000**
 | `mise run dev`       | Next.js dev server on :3000                     |
 | `mise run build`     | Production build (standalone output)            |
 | `mise run typecheck` | TypeScript check                                |
-| `mise run fmt`       | Format code (Biome)                             |
-| `mise run lint`      | Lint code (Biome)                               |
+| `mise run fmt`       | Format code (`bun fmt`)                         |
+| `mise run lint`      | Lint code (`bun lint`, `bun fmt --check`)       |
 | `mise run generate`  | Regenerate `client/` from `../api/openapi.yaml` |
 
 ## Configuration
