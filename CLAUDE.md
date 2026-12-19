@@ -37,7 +37,7 @@ Seven jobs on push/PR to `main`:
 - **vuln** — `govulncheck ./...` on the Go dependencies
 - **vuln-frontend** — `bun audit` on the Bun dependencies
 - **test** — `go test ./...` with a live Redis service container
-- **typecheck-frontend** — `tsc --noEmit`
+- **typecheck-frontend** — `bun check`
 - **build** — Podman image builds (depends on the six above)
 
 `bun audit` fails on any advisory. Fix transitive ones by pinning a patched

@@ -115,7 +115,7 @@ The container image (`Containerfile`) runs as non-root (uid 65532) on port 3000.
 ```bash
 mise run dev        # Next.js dev server
 mise run build      # production build (standalone output)
-mise run typecheck  # tsc --noEmit
+mise run typecheck  # bun check
 mise run lint       # bun lint + bun fmt --check
 mise run fmt        # bun fmt
 mise run vuln       # bun audit
