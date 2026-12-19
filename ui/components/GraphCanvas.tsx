@@ -26,6 +26,8 @@ import type {
 import { Pushpin } from "@/components/Pushpin";
 import {
   distressFlags,
+  isCorporatePSC,
+  tenure,
   historicalLabel,
   isHistorical,
   mergeMeta,
@@ -148,6 +150,11 @@ function PolaroidCard({
   const tilt = tiltAngle(gn.id);
   const historical = isHistorical(gn);
   const flags = distressFlags(gn);
+  const corporatePSC = isCorporatePSC(gn);
+  const held =
+    gn.type === "officer" || gn.type === "psc" || corporatePSC
+      ? tenure(gn)
+      : null;
 
   return (
     <div
@@ -273,6 +280,9 @@ function PolaroidCard({
         >
           {NODE_ICON[gn.type]}
           {gn.type === "officer" ? "officer" : gn.type}
+          {corporatePSC && (
+            <span style={{ color: BADGE_COLOR.psc }}>· psc</span>
+          )}
         </div>
 
         <div
@@ -306,9 +316,26 @@ function PolaroidCard({
             {gn.meta.role}
           </div>
         )}
-        {gn.type === "psc" && gn.meta.natures_of_control?.[0] && (
-          <div style={{ marginTop: 4, fontSize: 10, color: "#7a2a2a" }}>
-            {gn.meta.natures_of_control[0].replaceAll("-", " ")}
+        {(gn.type === "psc" || corporatePSC) &&
+          gn.meta.natures_of_control?.[0] && (
+            <div style={{ marginTop: 4, fontSize: 10, color: "#7a2a2a" }}>
+              {gn.meta.natures_of_control[0].replaceAll("-", " ")}
+            </div>
+          )}
+
+        {held && (
+          <div
+            title={historicalLabel(gn) ?? undefined}
+            style={{
+              marginTop: 3,
+              fontFamily: "JetBrains Mono, monospace",
+              fontSize: 9,
+              lineHeight: 1.35,
+              color: historical ? "#8a1a1a" : "#6b5b45",
+            }}
+          >
+            <div>{held.range}</div>
+            {held.length && <div>{held.length}</div>}
           </div>
         )}
 

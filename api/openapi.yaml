@@ -128,7 +128,7 @@ components:
             - "2015-03-17"
           type: string
         ceased_on:
-          description: Date the PSC ceased, ISO 8601, if ceased — PSC nodes only
+          description: Date the PSC ceased, ISO 8601, if ceased — PSC nodes, and company nodes that are a corporate PSC
           examples:
             - "2021-01-01"
           type: string
@@ -162,6 +162,11 @@ components:
           examples:
             - false
           type: boolean
+        identity_verified_on:
+          description: Date the person's identity was verified with Companies House — officer and PSC nodes
+          examples:
+            - "2025-07-29"
+          type: string
         incorporation_date:
           description: Date of incorporation, ISO 8601 — company nodes only
           examples:
@@ -173,7 +178,7 @@ components:
             - British
           type: string
         natures_of_control:
-          description: Nature(s) of control held — PSC nodes only
+          description: Nature(s) of control held — PSC nodes, and company nodes that are a corporate PSC
           examples:
             - - ownership-of-shares-25-to-50-percent
           items:
@@ -182,7 +187,7 @@ components:
             - array
             - "null"
         notified_on:
-          description: Date the PSC was notified, ISO 8601 — PSC nodes only
+          description: Date the PSC was notified, ISO 8601 — PSC nodes, and company nodes that are a corporate PSC
           examples:
             - "2016-04-06"
           type: string
@@ -225,6 +230,16 @@ components:
           description: Company status, e.g. active, dissolved — company nodes only
           examples:
             - active
+          type: string
+        verification_start_on:
+          description: Date from which this appointment counts as identity-verified — officer and PSC nodes
+          examples:
+            - "2025-11-18"
+          type: string
+        verification_statement_due_on:
+          description: Date the identity verification statement for this appointment is due — officer and PSC nodes
+          examples:
+            - "2026-07-02"
           type: string
       required:
         - expanded

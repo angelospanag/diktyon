@@ -43,6 +43,11 @@ func testServer() (*httptest.Server, *Client) {
 						Appointments: "/officers/abc123/appointments",
 					},
 				},
+				IdentityVerification: &IdentityVerificationDetails{
+					IdentityVerifiedOn:                    "2025-07-29",
+					AppointmentVerificationStartOn:        "2025-11-18",
+					AppointmentVerificationStatementDueOn: "2026-07-02",
+				},
 			},
 		},
 	})
@@ -56,6 +61,29 @@ func testServer() (*httptest.Server, *Client) {
 				Identification: &PSCIdentification{
 					LegalAuthority:     "Companies Act 2006",
 					RegistrationNumber: "99999999",
+				},
+			},
+			{
+				Name:             "Old Holdings Plc",
+				Kind:             "corporate-entity-person-with-significant-control",
+				NaturesOfControl: []string{"ownership-of-shares-75-to-100-percent"},
+				NotifiedOn:       "2016-04-06",
+				Ceased:           true,
+				CeasedOn:         "2018-04-01",
+				Identification: &PSCIdentification{
+					LegalAuthority:     "England And Wales",
+					CountryRegistered:  "England & Wales",
+					PlaceRegistered:    "Companies House",
+					RegistrationNumber: "48839",
+				},
+			},
+			{
+				Name:             "Jane Doe",
+				Kind:             "individual-person-with-significant-control",
+				NaturesOfControl: []string{"significant-influence-or-control"},
+				NotifiedOn:       "2020-01-01",
+				IdentityVerification: &IdentityVerificationDetails{
+					AppointmentVerificationStartOn: "2025-12-01",
 				},
 			},
 		},
@@ -144,7 +172,41 @@ func TestForCompanyDepth1(t *testing.T) {
 		t.Fatal("company:99999999 (PSC) node missing")
 	}
 
+	// Officer identity verification
+	if officer.Meta.IdentityVerifiedOn != "2025-07-29" ||
+		officer.Meta.VerificationStartOn != "2025-11-18" ||
+		officer.Meta.VerificationStatementDueOn != "2026-07-02" {
+		t.Errorf("officer identity verification = %q / %q / %q",
+			officer.Meta.IdentityVerifiedOn,
+			officer.Meta.VerificationStartOn,
+			officer.Meta.VerificationStatementDueOn)
+	}
+
+	// Ceased UK corporate PSC: unpadded number normalised, real ceased date kept
+	ceased := nodeByID(resp.Nodes, "company:00048839")
+	if ceased == nil {
+		t.Fatal("company:00048839 (ceased PSC) node missing")
+	}
+	if ceased.Meta.CeasedOn != "2018-04-01" {
+		t.Errorf("ceased PSC ceased_on = %q, want 2018-04-01", ceased.Meta.CeasedOn)
+	}
+	if ceased.Meta.CompanyNumber != "00048839" {
+		t.Errorf("ceased PSC company_number = %q, want 00048839", ceased.Meta.CompanyNumber)
+	}
+
+	// Individual PSC identity verification
+	jane := nodeByID(resp.Nodes, "psc:jane_doe")
+	if jane == nil {
+		t.Fatal("psc:jane_doe node missing")
+	}
+	if jane.Meta.VerificationStartOn != "2025-12-01" {
+		t.Errorf("PSC verification_start_on = %q, want 2025-12-01", jane.Meta.VerificationStartOn)
+	}
+
 	// Edges
+	if !hasEdge(resp.Edges, "company:00048839", "company:00000001", graph.EdgeKindPSCOf) {
+		t.Error("missing psc_of edge for ceased PSC")
+	}
 	if !hasEdge(resp.Edges, "officer:abc123", "company:00000001", graph.EdgeKindOfficerOf) {
 		t.Error("missing officer_of edge")
 	}

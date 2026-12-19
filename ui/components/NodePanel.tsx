@@ -5,7 +5,10 @@ import { Pushpin } from "@/components/Pushpin";
 import {
   chLink,
   distressFlags,
+  isCorporatePSC,
   PIN_COLOR,
+  tenure,
+  tenureText,
   tiltAngle,
   useIsMobile,
 } from "@/lib/graph";
@@ -83,6 +86,7 @@ export function NodePanel({ node, isExpanding, onExpand, onClose }: Props) {
             className={`self-start rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest ${TYPE_COLOUR[node.type]}`}
           >
             {TYPE_LABEL[node.type]}
+            {isCorporatePSC(node) && " · PSC"}
           </span>
           <h2 className="text-sm font-semibold leading-snug text-[--color-navy]">
             {node.label}
@@ -129,6 +133,34 @@ export function NodePanel({ node, isExpanding, onExpand, onClose }: Props) {
           )}
           {node.meta.ceased_on && (
             <Row label="Ceased" value={node.meta.ceased_on} mono />
+          )}
+          {(node.type !== "company" || isCorporatePSC(node)) &&
+            tenure(node) && (
+              <Row
+                label={node.type === "officer" ? "In office" : "In control"}
+                value={tenureText(tenure(node) ?? { range: "" })}
+              />
+            )}
+          {node.meta.identity_verified_on && (
+            <Row
+              label="ID verified"
+              value={node.meta.identity_verified_on}
+              mono
+            />
+          )}
+          {node.meta.verification_start_on && (
+            <Row
+              label="Verified from"
+              value={node.meta.verification_start_on}
+              mono
+            />
+          )}
+          {node.meta.verification_statement_due_on && (
+            <Row
+              label="ID statement due"
+              value={node.meta.verification_statement_due_on}
+              mono
+            />
           )}
           {node.meta.natures_of_control?.map((n, i) => (
             <Row

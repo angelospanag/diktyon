@@ -66,6 +66,17 @@ type Officer struct {
 	Address     Address      `json:"address"`
 	DateOfBirth *DateOfBirth `json:"date_of_birth,omitempty"`
 	Links       OfficerLinks `json:"links"`
+
+	IdentityVerification *IdentityVerificationDetails `json:"identity_verification_details,omitempty"`
+}
+
+// IdentityVerificationDetails is the identity verification record Companies
+// House attaches to officers and individual PSCs under the Economic Crime and
+// Corporate Transparency Act. Only the fields Diktyon surfaces are decoded.
+type IdentityVerificationDetails struct {
+	IdentityVerifiedOn                    string `json:"identity_verified_on,omitempty"`
+	AppointmentVerificationStartOn        string `json:"appointment_verification_start_on,omitempty"`
+	AppointmentVerificationStatementDueOn string `json:"appointment_verification_statement_due_on,omitempty"`
 }
 
 type OfficerLinks struct {
@@ -83,43 +94,87 @@ type PSCResponse struct {
 }
 
 type PSC struct {
-	Name                string             `json:"name"`
-	Kind                string             `json:"kind"` // individual-person-with-significant-control | corporate-entity-person-with-significant-control | ...
-	NaturesOfControl    []string           `json:"natures_of_control"`
-	NotifiedOn          string             `json:"notified_on"`
-	Ceased              bool               `json:"ceased,omitempty"`
-	CeasedToBeEffective string             `json:"ceased_to_be_effective,omitempty"`
-	Nationality         string             `json:"nationality,omitempty"`
-	Address             Address            `json:"address"`
-	Identification      *PSCIdentification `json:"identification,omitempty"`
-	DateOfBirth         *DateOfBirth       `json:"date_of_birth,omitempty"`
+	Name             string             `json:"name"`
+	Kind             string             `json:"kind"` // individual-person-with-significant-control | corporate-entity-person-with-significant-control | ...
+	NaturesOfControl []string           `json:"natures_of_control"`
+	NotifiedOn       string             `json:"notified_on"`
+	Ceased           bool               `json:"ceased,omitempty"`
+	CeasedOn         string             `json:"ceased_on,omitempty"`
+	Nationality      string             `json:"nationality,omitempty"`
+	Address          Address            `json:"address"`
+	Identification   *PSCIdentification `json:"identification,omitempty"`
+	DateOfBirth      *DateOfBirth       `json:"date_of_birth,omitempty"`
+
+	IdentityVerification *IdentityVerificationDetails `json:"identity_verification_details,omitempty"`
 }
 
 func (p *PSC) IsCorporate() bool {
 	return strings.Contains(p.Kind, "corporate-entity")
 }
 
+// UKRegistrationNumber returns the PSC's Companies House company number, in
+// the canonical 8-character form, when the PSC is a UK-registered entity.
+// The identification block is free text typed in by the filer, so the
+// number and country come in many spellings ("48839", "Sc095000",
+// "England & Wales", "Uk"); anything that doesn't normalise to a valid
+// Companies House number is treated as non-UK.
 func (p *PSC) UKRegistrationNumber() string {
 	if p.Identification == nil || p.Identification.RegistrationNumber == "" {
 		return ""
 	}
 	id := p.Identification
-	// "Companies Act" in the legal authority is the most reliable UK signal.
-	if strings.Contains(strings.ToLower(id.LegalAuthority), "companies act") {
-		return id.RegistrationNumber
+	if !id.isUK() {
+		return ""
 	}
-	c := id.CountryRegistered
-	switch {
-	case c == "",
-		strings.EqualFold(c, "United Kingdom"),
-		strings.EqualFold(c, "England and Wales"),
-		strings.EqualFold(c, "England"),
-		strings.EqualFold(c, "Wales"),
-		strings.EqualFold(c, "Scotland"),
-		strings.EqualFold(c, "Northern Ireland"):
-		return id.RegistrationNumber
+	return normalizeCompanyNumber(id.RegistrationNumber)
+}
+
+func (id *PSCIdentification) isUK() bool {
+	// "Companies Act" in the legal authority, or "Companies House" as the
+	// place registered, are the most reliable UK signals.
+	if strings.Contains(strings.ToLower(id.LegalAuthority), "companies act") ||
+		strings.Contains(strings.ToLower(id.PlaceRegistered), "companies house") {
+		return true
 	}
-	return ""
+	c := normalizeCountry(id.CountryRegistered)
+	if c == "" || strings.HasPrefix(c, "united kingdom") {
+		return true
+	}
+	switch c {
+	case "uk", "gb", "great britain", "britain",
+		"england", "wales", "scotland", "northern ireland",
+		"england and wales":
+		return true
+	}
+	return false
+}
+
+// normalizeCountry lowercases a free-text country, spells out "&" and drops
+// dots and repeated spaces, so "England & Wales" and "U.K." compare equal to
+// "england and wales" and "uk".
+func normalizeCountry(s string) string {
+	s = strings.ToLower(strings.ReplaceAll(s, "&", " and "))
+	s = strings.ReplaceAll(s, ".", "")
+	return strings.Join(strings.Fields(s), " ")
+}
+
+// normalizeCompanyNumber returns s as an 8-character Companies House company
+// number: upper case, with the digits zero-padded after any letter prefix
+// ("48839" → "00048839", "Sc095000" → "SC095000", "R123" → "R0000123").
+// It returns "" when s isn't shaped like a Companies House number.
+func normalizeCompanyNumber(s string) string {
+	s = strings.ToUpper(strings.Join(strings.Fields(s), ""))
+	prefix := strings.TrimRightFunc(s, func(r rune) bool { return r >= '0' && r <= '9' })
+	digits := s[len(prefix):]
+	if len(prefix) > 2 || digits == "" || len(s) > 8 {
+		return ""
+	}
+	for _, r := range prefix {
+		if r < 'A' || r > 'Z' {
+			return ""
+		}
+	}
+	return prefix + strings.Repeat("0", 8-len(s)) + digits
 }
 
 type PSCIdentification struct {
@@ -127,6 +182,7 @@ type PSCIdentification struct {
 	LegalForm          string `json:"legal_form"`
 	RegistrationNumber string `json:"registration_number,omitempty"`
 	CountryRegistered  string `json:"country_registered,omitempty"`
+	PlaceRegistered    string `json:"place_registered,omitempty"`
 }
 
 // AppointmentsResponse is returned by GET /officers/{officer_id}/appointments

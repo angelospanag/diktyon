@@ -60,6 +60,88 @@ func TestPSCUKRegistrationNumber(t *testing.T) {
 			}},
 			want: "",
 		},
+		// The cases below are shaped like real Companies House filings.
+		{
+			name: "ampersand country, unpadded number",
+			psc: PSC{Identification: &PSCIdentification{
+				LegalAuthority:     "England And Wales",
+				CountryRegistered:  "England & Wales",
+				RegistrationNumber: "48839",
+			}},
+			want: "00048839",
+		},
+		{
+			name: "England And Wales spelled out",
+			psc: PSC{Identification: &PSCIdentification{
+				LegalAuthority:     "England And Wales",
+				CountryRegistered:  "England And Wales",
+				RegistrationNumber: "00002065",
+			}},
+			want: "00002065",
+		},
+		{
+			name: "Uk country",
+			psc: PSC{Identification: &PSCIdentification{
+				LegalAuthority:     "Uk Law",
+				CountryRegistered:  "Uk",
+				RegistrationNumber: "10383571",
+			}},
+			want: "10383571",
+		},
+		{
+			name: "Scottish number with lower-case prefix",
+			psc: PSC{Identification: &PSCIdentification{
+				LegalAuthority:     "United Kingdom (Scotland)",
+				CountryRegistered:  "Scotland",
+				RegistrationNumber: "Sc095000",
+			}},
+			want: "SC095000",
+		},
+		{
+			name: "Companies House as place registered",
+			psc: PSC{Identification: &PSCIdentification{
+				LegalAuthority:     "English Law",
+				CountryRegistered:  "Great Britain",
+				PlaceRegistered:    "Companies House",
+				RegistrationNumber: "5659803",
+			}},
+			want: "05659803",
+		},
+		{
+			name: "United Kingdom with region",
+			psc: PSC{Identification: &PSCIdentification{
+				LegalAuthority:     "Law Of The United Kingdom",
+				CountryRegistered:  "United Kingdom (England)",
+				RegistrationNumber: "07148670",
+			}},
+			want: "07148670",
+		},
+		{
+			name: "New South Wales is not Wales",
+			psc: PSC{Identification: &PSCIdentification{
+				LegalAuthority:     "Corporations Act 2001",
+				CountryRegistered:  "New South Wales",
+				RegistrationNumber: "123456",
+			}},
+			want: "",
+		},
+		{
+			name: "foreign number on a US company",
+			psc: PSC{Identification: &PSCIdentification{
+				LegalAuthority:     "Delaware General Corporation Law",
+				CountryRegistered:  "United States",
+				RegistrationNumber: "5337982",
+			}},
+			want: "",
+		},
+		{
+			name: "UK country but not a Companies House number",
+			psc: PSC{Identification: &PSCIdentification{
+				CountryRegistered:  "United Kingdom",
+				RegistrationNumber: "M-492,129",
+			}},
+			want: "",
+		},
 		{
 			name: "no identification",
 			psc:  PSC{},
@@ -70,6 +152,51 @@ func TestPSCUKRegistrationNumber(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			if got := c.psc.UKRegistrationNumber(); got != c.want {
 				t.Errorf("UKRegistrationNumber() = %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+func TestNormalizeCompanyNumber(t *testing.T) {
+	cases := map[string]string{
+		"12345678":  "12345678",
+		"48839":     "00048839",
+		"2904587":   "02904587",
+		"Sc095000":  "SC095000",
+		"sc 95000":  "SC095000",
+		"NI012345":  "NI012345",
+		"R123":      "R0000123",
+		"OC301234":  "OC301234",
+		" 00002065": "00002065",
+		"123456789": "",
+		"SC1234567": "",
+		"ABC12345":  "",
+		"M-492,129": "",
+		"HRB12345":  "",
+		"SC":        "",
+		"":          "",
+	}
+	for in, want := range cases {
+		if got := normalizeCompanyNumber(in); got != want {
+			t.Errorf("normalizeCompanyNumber(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestCeasedOn(t *testing.T) {
+	cases := []struct {
+		name string
+		psc  PSC
+		want string
+	}{
+		{"ceased with date", PSC{Ceased: true, CeasedOn: "2018-04-01"}, "2018-04-01"},
+		{"ceased flag without date", PSC{Ceased: true}, "ceased"},
+		{"current", PSC{}, ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := ceasedOn(&c.psc); got != c.want {
+				t.Errorf("ceasedOn() = %q, want %q", got, c.want)
 			}
 		})
 	}

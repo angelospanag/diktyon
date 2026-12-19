@@ -45,15 +45,37 @@ type NodeMeta struct {
 	Occupation  string `json:"occupation,omitempty"   doc:"Officer occupation — officer nodes only"                      example:"Company Director"`
 
 	// psc
-	NaturesOfControl []string `json:"natures_of_control,omitempty" doc:"Nature(s) of control held — PSC nodes only"                example:"ownership-of-shares-25-to-50-percent"`
-	NotifiedOn       string   `json:"notified_on,omitempty"        doc:"Date the PSC was notified, ISO 8601 — PSC nodes only"      example:"2016-04-06"`
-	CeasedOn         string   `json:"ceased_on,omitempty"          doc:"Date the PSC ceased, ISO 8601, if ceased — PSC nodes only" example:"2021-01-01"`
+	NaturesOfControl []string `json:"natures_of_control,omitempty" doc:"Nature(s) of control held — PSC nodes, and company nodes that are a corporate PSC"                example:"ownership-of-shares-25-to-50-percent"`
+	NotifiedOn       string   `json:"notified_on,omitempty"        doc:"Date the PSC was notified, ISO 8601 — PSC nodes, and company nodes that are a corporate PSC"      example:"2016-04-06"`
+	CeasedOn         string   `json:"ceased_on,omitempty"          doc:"Date the PSC ceased, ISO 8601, if ceased — PSC nodes, and company nodes that are a corporate PSC" example:"2021-01-01"`
+
+	// identity verification (Companies House, Economic Crime and Corporate
+	// Transparency Act) — officers and individual PSCs
+	IdentityVerifiedOn         string `json:"identity_verified_on,omitempty"          doc:"Date the person's identity was verified with Companies House — officer and PSC nodes"         example:"2025-07-29"`
+	VerificationStartOn        string `json:"verification_start_on,omitempty"         doc:"Date from which this appointment counts as identity-verified — officer and PSC nodes"         example:"2025-11-18"`
+	VerificationStatementDueOn string `json:"verification_statement_due_on,omitempty" doc:"Date the identity verification statement for this appointment is due — officer and PSC nodes" example:"2026-07-02"`
 
 	// RegistryURL is an optional deep-link to the entity on its source registry site.
 	// Populated by providers that have a stable public URL (e.g. GEMI company page).
 	RegistryURL string `json:"registry_url,omitempty" doc:"Deep-link to the entity on its source registry site, where available" example:"https://find-and-update.company-information.service.gov.uk/company/12345678"`
 
 	Expanded bool `json:"expanded" doc:"True if this node's connections have already been fetched and rendered" example:"false"`
+}
+
+// IdentityVerification is a person's Companies House identity verification
+// record, as copied onto officer and PSC node metadata.
+type IdentityVerification struct {
+	VerifiedOn     string
+	StartOn        string
+	StatementDueOn string
+}
+
+// WithIdentityVerification returns m with the identity verification fields set from iv.
+func (m NodeMeta) WithIdentityVerification(iv IdentityVerification) NodeMeta {
+	m.IdentityVerifiedOn = iv.VerifiedOn
+	m.VerificationStartOn = iv.StartOn
+	m.VerificationStatementDueOn = iv.StatementDueOn
+	return m
 }
 
 // Node is a single entity in the graph.

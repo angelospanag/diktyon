@@ -4,7 +4,7 @@ import { Building2, ShieldAlert, User } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import type { Node as GraphNode } from "@/client/model";
-import { isHistorical, useIsMobile } from "@/lib/graph";
+import { isCorporatePSC, isHistorical, useIsMobile } from "@/lib/graph";
 
 interface Props {
   nodes: GraphNode[];
@@ -31,8 +31,9 @@ export function GraphRoster({ nodes, onHoverNode, onClickNode }: Props) {
   const officers = nodes
     .filter((n) => n.type === "officer")
     .sort((a, b) => a.label.localeCompare(b.label));
+  // Corporate PSCs are company nodes, so they are listed under both.
   const pscs = nodes
-    .filter((n) => n.type === "psc")
+    .filter((n) => n.type === "psc" || isCorporatePSC(n))
     .sort((a, b) => a.label.localeCompare(b.label));
 
   return (

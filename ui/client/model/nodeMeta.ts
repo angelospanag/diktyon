@@ -13,7 +13,7 @@ export interface NodeMeta {
   address?: string;
   /** Appointment start date, ISO 8601 — officer and PSC nodes */
   appointed_on?: string;
-  /** Date the PSC ceased, ISO 8601, if ceased — PSC nodes only */
+  /** Date the PSC ceased, ISO 8601, if ceased — PSC nodes, and company nodes that are a corporate PSC */
   ceased_on?: string;
   /** Companies House number (UK) or GEMI number (GR) — company nodes only */
   company_number?: string;
@@ -27,16 +27,18 @@ export interface NodeMeta {
   has_charges?: boolean;
   /** True if the company has insolvency history — root company node only */
   has_insolvency_history?: boolean;
+  /** Date the person's identity was verified with Companies House — officer and PSC nodes */
+  identity_verified_on?: string;
   /** Date of incorporation, ISO 8601 — company nodes only */
   incorporation_date?: string;
   /** Officer nationality — officer nodes only */
   nationality?: string;
   /**
-   * Nature(s) of control held — PSC nodes only
+   * Nature(s) of control held — PSC nodes, and company nodes that are a corporate PSC
    * @nullable
    */
   natures_of_control?: string[] | null;
-  /** Date the PSC was notified, ISO 8601 — PSC nodes only */
+  /** Date the PSC was notified, ISO 8601 — PSC nodes, and company nodes that are a corporate PSC */
   notified_on?: string;
   /** Officer occupation — officer nodes only */
   occupation?: string;
@@ -55,4 +57,8 @@ export interface NodeMeta {
   sic_codes?: string[] | null;
   /** Company status, e.g. active, dissolved — company nodes only */
   status?: string;
+  /** Date from which this appointment counts as identity-verified — officer and PSC nodes */
+  verification_start_on?: string;
+  /** Date the identity verification statement for this appointment is due — officer and PSC nodes */
+  verification_statement_due_on?: string;
 }

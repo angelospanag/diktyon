@@ -88,6 +88,83 @@ export function isHistorical(node: GraphNode): boolean {
   return !!(node.meta.resigned_on || node.meta.ceased_on);
 }
 
+// A UK-registered corporate PSC shares its company's node (so it can be
+// expanded like any company); the API marks it with the PSC's nature of control.
+export function isCorporatePSC(node: GraphNode): boolean {
+  return (
+    node.type === "company" && (node.meta.natures_of_control?.length ?? 0) > 0
+  );
+}
+
+// ── Time in office / in control ──────────────────────────────────────────────────────────────────
+// How long a person held a role: officers from appointed_on to resigned_on,
+// PSCs (including corporate PSCs on company nodes) from notified_on to
+// ceased_on. Dates are ISO yyyy-mm-dd; the API sends "ceased" when Companies
+// House marks a PSC as ceased without a date.
+
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+function parseISODate(s: string | undefined): Date | null {
+  const m = s?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
+}
+
+function monthYear(d: Date): string {
+  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+function duration(from: Date, to: Date): string {
+  let months =
+    (to.getUTCFullYear() - from.getUTCFullYear()) * 12 +
+    (to.getUTCMonth() - from.getUTCMonth());
+  if (to.getUTCDate() < from.getUTCDate()) months--;
+  if (months < 1) return "<1m";
+  const y = Math.floor(months / 12);
+  const m = months % 12;
+  return [y && `${y}y`, m && `${m}m`].filter(Boolean).join(" ");
+}
+
+export interface Tenure {
+  /** e.g. "since Sep 2023" or "Mar 2015 – Jun 2020" */
+  range: string;
+  /** e.g. "3y 3m"; absent when the end date is unknown */
+  length?: string;
+}
+
+export function tenure(node: GraphNode, now = new Date()): Tenure | null {
+  const startRaw =
+    node.type === "officer" ? node.meta.appointed_on : node.meta.notified_on;
+  const endRaw =
+    node.type === "officer" ? node.meta.resigned_on : node.meta.ceased_on;
+  const start = parseISODate(startRaw);
+  const end = parseISODate(endRaw);
+  if (!start) return end ? { range: `until ${monthYear(end)}` } : null;
+  if (!endRaw)
+    return { range: `since ${monthYear(start)}`, length: duration(start, now) };
+  if (!end) return { range: `from ${monthYear(start)}` };
+  return {
+    range: `${monthYear(start)} – ${monthYear(end)}`,
+    length: duration(start, end),
+  };
+}
+
+export function tenureText(t: Tenure): string {
+  return t.length ? `${t.range} · ${t.length}` : t.range;
+}
+
 export function historicalLabel(node: GraphNode): string | null {
   if (node.meta.resigned_on) return `Resigned ${node.meta.resigned_on}`;
   if (node.meta.ceased_on) return `Ceased ${node.meta.ceased_on}`;

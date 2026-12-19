@@ -110,7 +110,7 @@ func (b *Builder) ForCompany(
 				ResignedOn:  o.ResignedOn,
 				Nationality: o.Nationality,
 				Occupation:  o.Occupation,
-			},
+			}.WithIdentityVerification(o.IdentityVerification.toGraph()),
 		}
 		edgeKey := nodeID + "→" + rootID + ":officer_of"
 		edges[edgeKey] = graph.Edge{Source: nodeID, Target: rootID, Kind: graph.EdgeKindOfficerOf}
@@ -128,7 +128,7 @@ func (b *Builder) ForCompany(
 				NotifiedOn:       p.NotifiedOn,
 				CeasedOn:         ceasedOn(&p),
 				Nationality:      p.Nationality,
-			}
+			}.WithIdentityVerification(p.IdentityVerification.toGraph())
 			if nodeType == graph.NodeTypeCompany {
 				meta.CompanyNumber = p.UKRegistrationNumber()
 			}
@@ -306,11 +306,24 @@ func sanitizeID(s string) string {
 // ceasedOn returns the ceased date for a PSC, or "ceased" when the CH API
 // marks the PSC as ceased via the boolean flag but omits the effective date.
 func ceasedOn(p *PSC) string {
-	if p.CeasedToBeEffective != "" {
-		return p.CeasedToBeEffective
+	if p.CeasedOn != "" {
+		return p.CeasedOn
 	}
 	if p.Ceased {
 		return "ceased"
 	}
 	return ""
+}
+
+// toGraph converts the Companies House identity verification record to its
+// graph form; a nil record (not yet verified) gives the zero value.
+func (iv *IdentityVerificationDetails) toGraph() graph.IdentityVerification {
+	if iv == nil {
+		return graph.IdentityVerification{}
+	}
+	return graph.IdentityVerification{
+		VerifiedOn:     iv.IdentityVerifiedOn,
+		StartOn:        iv.AppointmentVerificationStartOn,
+		StatementDueOn: iv.AppointmentVerificationStatementDueOn,
+	}
 }
