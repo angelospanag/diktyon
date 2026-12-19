@@ -131,16 +131,16 @@ function duration(from: Date, to: Date): string {
     (to.getUTCFullYear() - from.getUTCFullYear()) * 12 +
     (to.getUTCMonth() - from.getUTCMonth());
   if (to.getUTCDate() < from.getUTCDate()) months--;
-  if (months < 1) return "<1m";
+  if (months < 1) return "<1mo";
   const y = Math.floor(months / 12);
   const m = months % 12;
-  return [y && `${y}y`, m && `${m}m`].filter(Boolean).join(" ");
+  return [y && `${y}y`, m && `${m}mo`].filter(Boolean).join(" ");
 }
 
 export interface Tenure {
   /** e.g. "since Sep 2023" or "Mar 2015 – Jun 2020" */
   range: string;
-  /** e.g. "3y 3m"; absent when the end date is unknown */
+  /** e.g. "3y 3mo"; absent when the end date is unknown */
   length?: string;
 }
 
