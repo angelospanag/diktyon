@@ -20,7 +20,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     { next: { revalidate: 3600 } },
   ).catch(() => undefined);
 
-  const companyNode = data?.nodes?.find((n) => n.type === "company");
+  const companyNode = data?.nodes?.find(
+    (n) => n.id === `company:${number.toUpperCase()}`,
+  );
   const name = companyNode?.label ?? number;
 
   return {

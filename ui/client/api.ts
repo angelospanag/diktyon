@@ -5,7 +5,21 @@
  * Multi-jurisdiction company investigation API
  * OpenAPI spec version: 1.0.0
  */
+import { useQuery } from "@tanstack/react-query";
 import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
+  QueryClient,
+  QueryFunction,
+  QueryKey,
+  UndefinedInitialDataOptions,
+  UseQueryOptions,
+  UseQueryResult,
+} from "@tanstack/react-query";
+
+import type {
+  ErrorModel,
   GetCompanyGraphParams,
   GetOfficerGraphParams,
   Response,
@@ -13,7 +27,24 @@ import type {
   SearchResult,
 } from "./model";
 
-import { customFetch } from "../lib/custom-fetch";
+const withQueryKey = <T extends object, K>(
+  query: T,
+  queryKey: K,
+): T & { queryKey: K } => {
+  const result = { queryKey } as T & { queryKey: K };
+  for (const key of Object.keys(query)) {
+    // The explicit queryKey always wins, matching the previous
+    // `{ ...query, queryKey }` spread where it was set last.
+    if (key === "queryKey") continue;
+    Object.defineProperty(result, key, {
+      enumerable: true,
+      configurable: true,
+      get: () => (query as Record<string, unknown>)[key],
+    });
+  }
+  return result;
+};
+
 export const getGetCompanyGraphUrl = (
   companyNumber: string,
   params?: GetCompanyGraphParams,
@@ -29,8 +60,8 @@ export const getGetCompanyGraphUrl = (
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `/api/company/${companyNumber}/graph?${stringifiedParams}`
-    : `/api/company/${companyNumber}/graph`;
+    ? `${typeof window === "undefined" ? (process.env.API_URL ?? "http://localhost:8080") : ""}/api/company/${companyNumber}/graph?${stringifiedParams}`
+    : `${typeof window === "undefined" ? (process.env.API_URL ?? "http://localhost:8080") : ""}/api/company/${companyNumber}/graph`;
 };
 
 /**
@@ -40,13 +71,247 @@ export const getGetCompanyGraphUrl = (
 export const getCompanyGraph = async (
   companyNumber: string,
   params?: GetCompanyGraphParams,
-  options?: Parameters<typeof customFetch>[1],
+  options?: RequestInit,
 ): Promise<Response> => {
-  return customFetch<Response>(getGetCompanyGraphUrl(companyNumber, params), {
+  const res = await fetch(getGetCompanyGraphUrl(companyNumber, params), {
     ...options,
     method: "GET",
   });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+    const err: globalThis.Error & { info?: Response; status?: number } =
+      new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, "cause", {
+        value: cause,
+        configurable: true,
+        writable: true,
+      });
+    }
+    throw err;
+  }
+  const data: Response = body ? JSON.parse(body) : {};
+  return data;
 };
+
+export const getGetCompanyGraphQueryKey = (
+  companyNumber: string,
+  params?: GetCompanyGraphParams,
+) => {
+  const queryKey = [
+    `${typeof window === "undefined" ? (process.env.API_URL ?? "http://localhost:8080") : ""}/api/company/${companyNumber}/graph`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getCompanyGraph>>,
+    globalThis.Error & { info?: ErrorModel; status?: number }
+  >;
+};
+
+export const getGetCompanyGraphQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCompanyGraph>>,
+  TError = globalThis.Error & { info?: ErrorModel; status?: number },
+>(
+  companyNumber: string,
+  params?: GetCompanyGraphParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getCompanyGraph>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetCompanyGraphQueryKey(companyNumber, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getCompanyGraph>>> = ({
+    signal,
+  }) => getCompanyGraph(companyNumber, params, { signal, ...fetchOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: companyNumber !== null && companyNumber !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getCompanyGraph>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getCompanyGraph>>,
+      TError
+    >;
+  };
+};
+
+export type GetCompanyGraphQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCompanyGraph>>
+>;
+export type GetCompanyGraphQueryError = globalThis.Error & {
+  info?: ErrorModel;
+  status?: number;
+};
+
+/**
+ * Returns the company plus all its officers and PSCs (active and resigned/ceased) as a node/edge list. Add ?depth=2 to also expand each active officer's other current appointments.
+ * @summary Corporate network graph for a company
+ */
+export function useGetCompanyGraph<
+  TData = Awaited<ReturnType<typeof getCompanyGraph>>,
+  TError = globalThis.Error & { info?: ErrorModel; status?: number },
+>(
+  companyNumber: string,
+  params: undefined | GetCompanyGraphParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getCompanyGraph>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCompanyGraph>>,
+          TError,
+          Awaited<ReturnType<typeof getCompanyGraph>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCompanyGraph>>,
+    TError
+  >;
+};
+/**
+ * Returns the company plus all its officers and PSCs (active and resigned/ceased) as a node/edge list. Add ?depth=2 to also expand each active officer's other current appointments.
+ * @summary Corporate network graph for a company
+ */
+export function useGetCompanyGraph<
+  TData = Awaited<ReturnType<typeof getCompanyGraph>>,
+  TError = globalThis.Error & { info?: ErrorModel; status?: number },
+>(
+  companyNumber: string,
+  params?: GetCompanyGraphParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getCompanyGraph>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCompanyGraph>>,
+          TError,
+          Awaited<ReturnType<typeof getCompanyGraph>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCompanyGraph>>,
+    TError
+  >;
+};
+/**
+ * Returns the company plus all its officers and PSCs (active and resigned/ceased) as a node/edge list. Add ?depth=2 to also expand each active officer's other current appointments.
+ * @summary Corporate network graph for a company
+ */
+export function useGetCompanyGraph<
+  TData = Awaited<ReturnType<typeof getCompanyGraph>>,
+  TError = globalThis.Error & { info?: ErrorModel; status?: number },
+>(
+  companyNumber: string,
+  params?: GetCompanyGraphParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getCompanyGraph>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCompanyGraph>>,
+    TError
+  >;
+};
+/**
+ * Returns the company plus all its officers and PSCs (active and resigned/ceased) as a node/edge list. Add ?depth=2 to also expand each active officer's other current appointments.
+ * @summary Corporate network graph for a company
+ */
+export function useGetCompanyGraph<
+  TData = Awaited<ReturnType<typeof getCompanyGraph>>,
+  TError = globalThis.Error & { info?: ErrorModel; status?: number },
+>(
+  companyNumber: string,
+  params?: GetCompanyGraphParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getCompanyGraph>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCompanyGraph>>,
+    TError
+  >;
+} {
+  const queryOptions = getGetCompanyGraphQueryOptions(
+    companyNumber,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getCompanyGraph>>,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getGetOfficerGraphUrl = (
   officerId: string,
@@ -63,8 +328,8 @@ export const getGetOfficerGraphUrl = (
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `/api/officer/${officerId}/graph?${stringifiedParams}`
-    : `/api/officer/${officerId}/graph`;
+    ? `${typeof window === "undefined" ? (process.env.API_URL ?? "http://localhost:8080") : ""}/api/officer/${officerId}/graph?${stringifiedParams}`
+    : `${typeof window === "undefined" ? (process.env.API_URL ?? "http://localhost:8080") : ""}/api/officer/${officerId}/graph`;
 };
 
 /**
@@ -74,13 +339,247 @@ export const getGetOfficerGraphUrl = (
 export const getOfficerGraph = async (
   officerId: string,
   params?: GetOfficerGraphParams,
-  options?: Parameters<typeof customFetch>[1],
+  options?: RequestInit,
 ): Promise<Response> => {
-  return customFetch<Response>(getGetOfficerGraphUrl(officerId, params), {
+  const res = await fetch(getGetOfficerGraphUrl(officerId, params), {
     ...options,
     method: "GET",
   });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+    const err: globalThis.Error & { info?: Response; status?: number } =
+      new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, "cause", {
+        value: cause,
+        configurable: true,
+        writable: true,
+      });
+    }
+    throw err;
+  }
+  const data: Response = body ? JSON.parse(body) : {};
+  return data;
 };
+
+export const getGetOfficerGraphQueryKey = (
+  officerId: string,
+  params?: GetOfficerGraphParams,
+) => {
+  const queryKey = [
+    `${typeof window === "undefined" ? (process.env.API_URL ?? "http://localhost:8080") : ""}/api/officer/${officerId}/graph`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getOfficerGraph>>,
+    globalThis.Error & { info?: ErrorModel; status?: number }
+  >;
+};
+
+export const getGetOfficerGraphQueryOptions = <
+  TData = Awaited<ReturnType<typeof getOfficerGraph>>,
+  TError = globalThis.Error & { info?: ErrorModel; status?: number },
+>(
+  officerId: string,
+  params?: GetOfficerGraphParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getOfficerGraph>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetOfficerGraphQueryKey(officerId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getOfficerGraph>>> = ({
+    signal,
+  }) => getOfficerGraph(officerId, params, { signal, ...fetchOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: officerId !== null && officerId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getOfficerGraph>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getOfficerGraph>>,
+      TError
+    >;
+  };
+};
+
+export type GetOfficerGraphQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getOfficerGraph>>
+>;
+export type GetOfficerGraphQueryError = globalThis.Error & {
+  info?: ErrorModel;
+  status?: number;
+};
+
+/**
+ * Returns the officer plus all companies they currently sit on the board of.
+ * @summary Appointments graph for an officer
+ */
+export function useGetOfficerGraph<
+  TData = Awaited<ReturnType<typeof getOfficerGraph>>,
+  TError = globalThis.Error & { info?: ErrorModel; status?: number },
+>(
+  officerId: string,
+  params: undefined | GetOfficerGraphParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getOfficerGraph>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOfficerGraph>>,
+          TError,
+          Awaited<ReturnType<typeof getOfficerGraph>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getOfficerGraph>>,
+    TError
+  >;
+};
+/**
+ * Returns the officer plus all companies they currently sit on the board of.
+ * @summary Appointments graph for an officer
+ */
+export function useGetOfficerGraph<
+  TData = Awaited<ReturnType<typeof getOfficerGraph>>,
+  TError = globalThis.Error & { info?: ErrorModel; status?: number },
+>(
+  officerId: string,
+  params?: GetOfficerGraphParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getOfficerGraph>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOfficerGraph>>,
+          TError,
+          Awaited<ReturnType<typeof getOfficerGraph>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getOfficerGraph>>,
+    TError
+  >;
+};
+/**
+ * Returns the officer plus all companies they currently sit on the board of.
+ * @summary Appointments graph for an officer
+ */
+export function useGetOfficerGraph<
+  TData = Awaited<ReturnType<typeof getOfficerGraph>>,
+  TError = globalThis.Error & { info?: ErrorModel; status?: number },
+>(
+  officerId: string,
+  params?: GetOfficerGraphParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getOfficerGraph>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getOfficerGraph>>,
+    TError
+  >;
+};
+/**
+ * Returns the officer plus all companies they currently sit on the board of.
+ * @summary Appointments graph for an officer
+ */
+export function useGetOfficerGraph<
+  TData = Awaited<ReturnType<typeof getOfficerGraph>>,
+  TError = globalThis.Error & { info?: ErrorModel; status?: number },
+>(
+  officerId: string,
+  params?: GetOfficerGraphParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getOfficerGraph>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getOfficerGraph>>,
+    TError
+  >;
+} {
+  const queryOptions = getGetOfficerGraphQueryOptions(
+    officerId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getOfficerGraph>>,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getSearchCompaniesUrl = (params?: SearchCompaniesParams) => {
   const normalizedParams = new URLSearchParams();
@@ -94,8 +593,8 @@ export const getSearchCompaniesUrl = (params?: SearchCompaniesParams) => {
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `/api/search?${stringifiedParams}`
-    : `/api/search`;
+    ? `${typeof window === "undefined" ? (process.env.API_URL ?? "http://localhost:8080") : ""}/api/search?${stringifiedParams}`
+    : `${typeof window === "undefined" ? (process.env.API_URL ?? "http://localhost:8080") : ""}/api/search`;
 };
 
 /**
@@ -104,10 +603,228 @@ export const getSearchCompaniesUrl = (params?: SearchCompaniesParams) => {
  */
 export const searchCompanies = async (
   params?: SearchCompaniesParams,
-  options?: Parameters<typeof customFetch>[1],
+  options?: RequestInit,
 ): Promise<SearchResult[] | null> => {
-  return customFetch<SearchResult[] | null>(getSearchCompaniesUrl(params), {
+  const res = await fetch(getSearchCompaniesUrl(params), {
     ...options,
     method: "GET",
   });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+    const err: globalThis.Error & {
+      info?: SearchResult[] | null;
+      status?: number;
+    } = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, "cause", {
+        value: cause,
+        configurable: true,
+        writable: true,
+      });
+    }
+    throw err;
+  }
+  const data: SearchResult[] | null = body ? JSON.parse(body) : {};
+  return data;
 };
+
+export const getSearchCompaniesQueryKey = (params?: SearchCompaniesParams) => {
+  const queryKey = [
+    `${typeof window === "undefined" ? (process.env.API_URL ?? "http://localhost:8080") : ""}/api/search`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof searchCompanies>>,
+    globalThis.Error & { info?: ErrorModel; status?: number }
+  >;
+};
+
+export const getSearchCompaniesQueryOptions = <
+  TData = Awaited<ReturnType<typeof searchCompanies>>,
+  TError = globalThis.Error & { info?: ErrorModel; status?: number },
+>(
+  params?: SearchCompaniesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof searchCompanies>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getSearchCompaniesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof searchCompanies>>> = ({
+    signal,
+  }) => searchCompanies(params, { signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof searchCompanies>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof searchCompanies>>,
+      TError
+    >;
+  };
+};
+
+export type SearchCompaniesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof searchCompanies>>
+>;
+export type SearchCompaniesQueryError = globalThis.Error & {
+  info?: ErrorModel;
+  status?: number;
+};
+
+/**
+ * Searches the requested country's company registry by name or number and returns matching companies for display as search result cards.
+ * @summary Search companies by name
+ */
+export function useSearchCompanies<
+  TData = Awaited<ReturnType<typeof searchCompanies>>,
+  TError = globalThis.Error & { info?: ErrorModel; status?: number },
+>(
+  params: undefined | SearchCompaniesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof searchCompanies>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchCompanies>>,
+          TError,
+          Awaited<ReturnType<typeof searchCompanies>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof searchCompanies>>,
+    TError
+  >;
+};
+/**
+ * Searches the requested country's company registry by name or number and returns matching companies for display as search result cards.
+ * @summary Search companies by name
+ */
+export function useSearchCompanies<
+  TData = Awaited<ReturnType<typeof searchCompanies>>,
+  TError = globalThis.Error & { info?: ErrorModel; status?: number },
+>(
+  params?: SearchCompaniesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof searchCompanies>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchCompanies>>,
+          TError,
+          Awaited<ReturnType<typeof searchCompanies>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof searchCompanies>>,
+    TError
+  >;
+};
+/**
+ * Searches the requested country's company registry by name or number and returns matching companies for display as search result cards.
+ * @summary Search companies by name
+ */
+export function useSearchCompanies<
+  TData = Awaited<ReturnType<typeof searchCompanies>>,
+  TError = globalThis.Error & { info?: ErrorModel; status?: number },
+>(
+  params?: SearchCompaniesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof searchCompanies>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof searchCompanies>>,
+    TError
+  >;
+};
+/**
+ * Searches the requested country's company registry by name or number and returns matching companies for display as search result cards.
+ * @summary Search companies by name
+ */
+export function useSearchCompanies<
+  TData = Awaited<ReturnType<typeof searchCompanies>>,
+  TError = globalThis.Error & { info?: ErrorModel; status?: number },
+>(
+  params?: SearchCompaniesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof searchCompanies>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof searchCompanies>>,
+    TError
+  >;
+} {
+  const queryOptions = getSearchCompaniesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof searchCompanies>>,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}

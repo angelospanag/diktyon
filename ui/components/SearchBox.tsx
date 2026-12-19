@@ -1,8 +1,7 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { searchCompanies } from "@/client/api";
+import { useSearchCompanies } from "@/client/api";
 import type { SearchResult } from "@/client/model";
 
 interface Props {
@@ -14,13 +13,10 @@ export function SearchBox({ onSelect }: Props) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const { data, isFetching } = useQuery({
-    queryKey: ["search", input],
-    queryFn: () =>
-      searchCompanies({ q: input, country: "uk" }).then((r) => r ?? []),
-    enabled: input.trim().length >= 2,
-    staleTime: 60_000,
-  });
+  const { data, isFetching } = useSearchCompanies(
+    { q: input, country: "uk" },
+    { query: { enabled: input.trim().length >= 2, staleTime: 60_000 } },
+  );
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {

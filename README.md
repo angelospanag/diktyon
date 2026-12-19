@@ -30,7 +30,7 @@ All company data is sourced from the [Companies House public API](https://develo
 
 ## Screenshots
 
-![Waterstones Booksellers on the corkboard — officers, PSC and parent company](docs/screenshots/03-company-graph.jpg)
+![Waterstones Booksellers on the corkboard — officers, PSCs and their time in role](docs/screenshots/03-company-graph.jpg)
 
 | | |
 | --- | --- |

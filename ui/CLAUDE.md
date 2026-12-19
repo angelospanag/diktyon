@@ -6,16 +6,16 @@ Next.js 16 App Router SPA. Renders the corporate network graph as an interactive
 
 ## Stack
 
-| Concern         | Library                                                                                                         |
-| --------------- | --------------------------------------------------------------------------------------------------------------- |
-| Build           | Next.js 16 (Turbopack) + TypeScript 7                                                                           |
-| UI framework    | React 19                                                                                                        |
-| Styling         | Tailwind CSS v4                                                                                                 |
-| Routing         | App Router — `useSearchParams` + `useRouter` from `next/navigation`                                             |
-| Data fetching   | TanStack Query v5                                                                                               |
-| Graph layout    | `d3-force` v3 (synchronous, 300 ticks before render)                                                            |
-| API client      | Orval (`fetch` client) — generated `client/` from `api/openapi.yaml`, requests go through `lib/custom-fetch.ts` |
-| Package manager | **bun** — do not use npm or yarn                                                                                |
+| Concern         | Library                                                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Build           | Next.js 16 (Turbopack) + TypeScript 7                                                                                          |
+| UI framework    | React 19                                                                                                                       |
+| Styling         | Tailwind CSS v4                                                                                                                |
+| Routing         | App Router — `useSearchParams` + `useRouter` from `next/navigation`                                                            |
+| Data fetching   | TanStack Query v5                                                                                                              |
+| Graph layout    | `d3-force` v3 (synchronous, 300 ticks before render)                                                                           |
+| API client      | Orval (`react-query` client over `fetch`) — generated `client/` from `api/openapi.yaml`: fetch functions, query keys and hooks |
+| Package manager | **bun** — do not use npm or yarn                                                                                               |
 
 ## Directory structure
 
@@ -39,7 +39,6 @@ ui/
 │   ├── GraphLegend.tsx        Static legend + controls hint card
 │   └── GraphRoster.tsx        Live entity list (companies / officers / PSCs); hover triggers graph highlight
 ├── lib/
-│   ├── custom-fetch.ts        Orval mutator: relative URLs in the browser, API_URL on the server; throws on non-2xx
 │   └── graph.ts               tiltAngle(), chLink(), randomLoadingCopy()
 ├── orval.config.ts            Orval codegen config (input: ../api/openapi.yaml → output: client/)
 ├── next.config.ts             standalone output (no rewrites — proxying is done via route.ts)
@@ -95,7 +94,9 @@ setHoveredNode(id: string | null)   // highlight a node from outside the canvas 
 | Podman Compose | Set `API_URL=http://backend:8080` in the service environment |
 | Production     | Set `API_URL=https://your-api-host`                          |
 
-`API_URL` is a server-side env var (no `NEXT_PUBLIC_` prefix). The browser always uses relative `/api/*` paths. Server code (the company page's `generateMetadata`) calls the generated client too: `lib/custom-fetch.ts` sends it straight to `API_URL`, and Next.js fetch options such as `{ next: { revalidate: 3600 } }` go in the last argument.
+`API_URL` is a server-side env var (no `NEXT_PUBLIC_` prefix). The browser always uses relative `/api/*` paths. Server code (the company page's `generateMetadata`) calls the generated client with `API_URL` (`baseUrl` in `orval.config.ts`).
+
+Components call the generated hooks directly. No hand-written fetch or query code.
 
 ## Dev
 

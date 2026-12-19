@@ -1,9 +1,12 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getCompanyGraph, getOfficerGraph } from "@/client/api";
+import {
+  getCompanyGraph,
+  getOfficerGraph,
+  useGetCompanyGraph,
+} from "@/client/api";
 import type {
   Node as GraphNode,
   Response as GraphResponse,
@@ -47,12 +50,11 @@ export function Home({ rootCompany }: HomeProps) {
     data: rootGraph,
     isFetching,
     isError,
-  } = useQuery({
-    queryKey: ["company-graph", country, rootCompany],
-    queryFn: () => getCompanyGraph(rootCompany ?? "", { country }),
-    enabled: !!rootCompany,
-    staleTime: 5 * 60_000,
-  });
+  } = useGetCompanyGraph(
+    rootCompany ?? "",
+    { country },
+    { query: { enabled: !!rootCompany, staleTime: 5 * 60_000 } },
+  );
 
   useEffect(() => {
     if (!rootGraph) return;

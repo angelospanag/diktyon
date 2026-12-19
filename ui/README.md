@@ -44,7 +44,6 @@ ui/
 │   ├── GraphLegend.tsx          Legend + controls hint
 │   └── GraphRoster.tsx          Entity list with hover-to-highlight
 ├── lib/
-│   ├── custom-fetch.ts          Fetch wrapper for the generated client (relative /api in the browser, API_URL on the server)
 │   └── graph.ts                 tiltAngle(), chLink(), randomLoadingCopy()
 └── orval.config.ts              Orval codegen config (input: ../api/openapi.yaml)
 ```
